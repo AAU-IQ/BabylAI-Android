@@ -37,7 +37,7 @@ object DebugLogEntries {
         return entries.filter { it.title.contains(query, ignoreCase = true) || it.body.contains(query, ignoreCase = true) }
     }
 
-    fun export(entries: List<LogEntry>, maxChars: Int = 200_000): String =
+    fun export(entries: List<LogEntry>, maxChars: Int = 100_000): String =
         entries.joinToString("\n\n") { it.asText() }.takeLast(maxChars)
 
     private sealed interface Segment {
@@ -95,5 +95,5 @@ object DebugLogEntries {
     private val RESPONSE_OK = Regex("""^<-- [23]\d\d""")
     private val AUTH_HEADER = Regex("""(?i)^((?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)\s*:\s*).*""")
     private val TOKEN_FIELD = Regex("""(?i)"(\w*(?:token|key|secret|password))"\s*:\s*"[^"]*"""")
-    private val TOKEN_QUERY = Regex("""(?i)((?:\w*token|\w*key|secret|sig|signature|password)=)[^&\s]+""")
+    private val TOKEN_QUERY = Regex("""(?i)((?:\w*token|\w*key|secret|sig|signature|password)[=:])[^&\s,\]]+""")
 }

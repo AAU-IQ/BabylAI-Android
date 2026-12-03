@@ -1,6 +1,8 @@
 package iq.aau.babylai.android.BabylAI.debug
 
 import android.os.Process
+import android.util.Log
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,20 +32,24 @@ class LogcatStore(private val capacity: Int = 5_000) {
     }
 
     private fun readLogcat() {
-        val process = ProcessBuilder("logcat", "-v", "time", "--pid=${Process.myPid()}")
-            .redirectErrorStream(true)
-            .start()
-        val reader = process.inputStream.bufferedReader()
-        var lastPublish = 0L
-        while (true) {
-            val raw = reader.readLine() ?: break
-            parse(raw)?.let(::append)
-            val now = System.currentTimeMillis()
-            // Publishing once per burst keeps a chatty Ably log from recomposing the screen per line.
-            if (!reader.ready() || now - lastPublish > PUBLISH_INTERVAL_MS) {
-                publish()
-                lastPublish = now
+        try {
+            val process = ProcessBuilder("logcat", "-v", "time", "--pid=${Process.myPid()}")
+                .redirectErrorStream(true)
+                .start()
+            val reader = process.inputStream.bufferedReader()
+            var lastPublish = 0L
+            while (true) {
+                val raw = reader.readLine() ?: break
+                parse(raw)?.let(::append)
+                val now = System.currentTimeMillis()
+                // Publishing once per burst keeps a chatty Ably log from recomposing the screen per line.
+                if (!reader.ready() || now - lastPublish > PUBLISH_INTERVAL_MS) {
+                    publish()
+                    lastPublish = now
+                }
             }
+        } catch (error: IOException) {
+            Log.w(TAG, "Debug log capture stopped", error)
         }
     }
 
@@ -63,6 +69,7 @@ class LogcatStore(private val capacity: Int = 5_000) {
     }
 
     private companion object {
+        const val TAG = "LogcatStore"
         const val PUBLISH_INTERVAL_MS = 250L
         val LINE_PATTERN = Regex("""^(\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}) ([VDIWEFA])/(.*?)\(\s*\d+\): ?(.*)$""")
     }
