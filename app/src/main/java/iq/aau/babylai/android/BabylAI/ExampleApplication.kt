@@ -8,14 +8,17 @@
 package iq.aau.babylai.android.BabylAI
 
 import android.app.Application
+import iq.aau.babylai.android.BabylAI.debug.LogcatStore
 
 /**
  * Application class for BabylAI Example App
  */
 class ExampleApplication : Application() {
-    
+
+    val logStore = LogcatStore()
+
     override fun onCreate() {
         super.onCreate()
-        // Application initialization can be done here if needed
+        logStore.start()
     }
 }
